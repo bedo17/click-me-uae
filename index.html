@@ -796,15 +796,20 @@ const PRODUCTS = [
       renderCartAndTotals();
     }
 
-    // حساب السعر تلقائياً حسب إجمالي القطع:
+// حساب السعر تلقائياً حسب إجمالي القطع وعرض أسماء المنتجات الفعلية:
     // كل 5 قطع = 100 درهم (4+1 هدية)
     // المتبقي 4 = 90 درهم (65 + 25)
     // المتبقي 3 = 65 درهم
     // المتبقي 2 = 45 درهم
     // المتبقي 1 = 25 درهم
-    function calculateBundlePricing(totalQty) {
-      if (totalQty <= 0) {
-        return { subtotal: 0, label: "لا توجد قطع", upsell: "أضف قطعة واحدة أو أكثر للبدء." };
+    function calculateBundlePricing(totalQty, currentCart = []) {
+      if (totalQty <= 0 || currentCart.length === 0) {
+        return {
+          subtotal: 0,
+          label: "لا توجد منتجات",
+          selectedNames: "",
+          upsell: "أضف منتجاً واحداً أو أكثر ليظهر لك أفضل عرض تلقائي."
+        };
       }
 
       const packsOfFive = Math.floor(totalQty / 5);
@@ -813,28 +818,32 @@ const PRODUCTS = [
       const remPrices = { 0: 0, 1: 25, 2: 45, 3: 65, 4: 90 };
       const subtotal = packsOfFive * 100 + remPrices[rem];
 
-      let label = "";
-      if (totalQty === 1) label = "قطعة واحدة (25 درهم)";
-      else if (totalQty === 2) label = "باقة قطعتين (45 درهم)";
-      else if (totalQty === 3) label = "تشكيلة 3 أشكال (65 درهم)";
-      else if (totalQty === 5 && packsOfFive === 1) label = "عرض اشتري 4 + 1 هدية (100 درهم)";
-      else if (packsOfFive > 0 && rem === 0) label = `${packsOfFive} × باقة (4 + 1 هدية)`;
-      else label = `باقة ذكية (${totalQty} قطع)`;
+      const selectedNames = currentCart.map((i) => `${i.name} (${i.qty})`).join("، ");
+
+      let tierName = "";
+      if (totalQty === 1) tierName = "قطعة واحدة — 25 درهم";
+      else if (totalQty === 2) tierName = "باقة قطعتين — 45 درهم";
+      else if (totalQty === 3) tierName = "باقة 3 منتجات — 65 درهم";
+      else if (totalQty === 5 && packsOfFive === 1) tierName = "عرض اشتري 4 + 1 هدية — 100 درهم";
+      else if (packsOfFive > 0 && rem === 0) tierName = `${packsOfFive} × عرض (4 + 1 هدية)`;
+      else tierName = `باقة ${totalQty} منتجات`;
+
+      const label = `${tierName} (${selectedNames})`;
 
       let upsell = "";
       if (totalQty === 1) {
-        upsell = "أضف قطعة إضافية ليصبح السعر 45 درهم بدلاً من 50 درهم!";
+        upsell = "أضف منتجاً إضافياً ليصبح السعر 45 درهم بدلاً من 50 درهم!";
       } else if (totalQty === 2) {
-        upsell = "أضف قطعة ثالثة لتكمل التشكيلة بـ 65 درهم فقط!";
+        upsell = "أضف منتجاً ثالثاً لتكمل باقة الـ 3 منتجات بـ 65 درهم فقط!";
       } else if (totalQty === 3) {
-        upsell = "أضف قطعتين واحصل على عرض (4 + 1 هدية) بـ 100 درهم!";
+        upsell = "أضف منتجين واحصل على عرض (4 + 1 هدية) بـ 100 درهم!";
       } else if (rem === 4) {
-        upsell = "أضف قطعة خامسة مجاناً ضمن العرض ليصبح الإجمالي +100 درهم فقط!";
+        upsell = "أضف منتجاً خامساً مجاناً ضمن العرض ليصبح الإجمالي +100 درهم فقط!";
       } else {
         upsell = "تم تطبيق أفضل تسعير تلقائي للباقات على سلتك!";
       }
 
-      return { subtotal, label, upsell };
+      return { subtotal, label, selectedNames, upsell };
     }
 
     function getSelectedShipping() {
@@ -849,11 +858,11 @@ const PRODUCTS = [
       document.getElementById("headerCartCount").textContent = totalQty;
 
       if (cart.length === 0) {
-        container.innerHTML = `<div class="product-desc" style="text-align:center;padding:12px;">السلة فارغة حالياً. أضف شكلاً من الأعلى.</div>`;
+        container.innerHTML = `<div class="product-desc" style="text-align:center;padding:12px;">السلة فارغة حالياً. أضف منتجاً من الأعلى.</div>`;
       } else {
         container.innerHTML = cart.map((item) => `
           <div class="cart-item">
-            <div class="cart-item-title">${item.name}</div>
+            <div class="cart-item-title">${item.name} — <span>${item.qty} قطعة</span></div>
             <div class="mini-btns">
               <button type="button" class="mini-btn" onclick="updateCartQty('${item.id}', -1)">-</button>
               <span style="min-width:22px;text-align:center;font-weight:800;">${item.qty}</span>
@@ -863,16 +872,17 @@ const PRODUCTS = [
         `).join("");
       }
 
-      const pricing = calculateBundlePricing(totalQty);
+      const pricing = calculateBundlePricing(totalQty, cart);
       const shipping = getSelectedShipping();
       const finalTotal = pricing.subtotal + shipping.fee;
 
       document.getElementById("upsellMessage").textContent = pricing.upsell;
       document.getElementById("appliedOfferLabel").textContent = pricing.label;
-      document.getElementById("totalQtyLabel").textContent = totalQty;
+      document.getElementById("totalQtyLabel").textContent = `${totalQty} قطعة`;
       document.getElementById("subtotalLabel").textContent = `${pricing.subtotal} درهم`;
       document.getElementById("shippingLabel").textContent = `${shipping.fee} درهم`;
       document.getElementById("finalTotalLabel").textContent = `${finalTotal} درهم`;
+    }
     }
 
     function scrollToCheckout() {
