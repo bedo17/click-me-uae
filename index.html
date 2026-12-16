@@ -669,21 +669,12 @@
     </section>
   </main>
 
-  <script>
-    // =========================================================================
-    // 1) إعدادات الربط والصور (عدّل هنا فقط)
-    // =========================================================================
-    // ضع هنا رابط Google Apps Script Web App الذي ينتهي بـ /exec
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyWJXjuDm6ZEaD86Sq64XogWFRpueWbJ8Xxjmo3PUGsX_G4bH2znYr2gH2oQHsRNCH8WQ/exec";
+<script>
+    const GOOGLE_SCRIPT_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
+    const WHATSAPP_NUMBER = "971500000000";
+    const LOGO_IMAGE_URL = "";
 
-    // ضع رقم واتساب الخاص بك بصيغة دولية بدون + أو أصفار بادئة (مثال: "971501234567")
-    const WHATSAPP_NUMBER = "971564774249";
-
-    // ضع رابط صورة اللوجو إذا أردت عرض صورة بدل شارة CLICK ME النصية
-    const LOGO_IMAGE_URL = "logo.png";
-
-    // بيانات الأشكال الثلاثة (يمكنك وضع رابط صورة لكل شكل في حقل image)
-const PRODUCTS = [
+    const PRODUCTS = [
       {
         id: "shape-1",
         name: "Duck 🦆",
@@ -704,21 +695,17 @@ const PRODUCTS = [
       }
     ];
 
-    // =========================================================================
-    // 2) حالة التطبيق وحساب السعر التلقائي للباقات
-    // =========================================================================
     const cardQuantities = {
       "shape-1": 1,
       "shape-2": 1,
       "shape-3": 1
     };
 
-    // سلة التسوق تبدأ بشكل افتراضي بـ 3 أشكال (65 درهم) لتسهيل التجربة
-    let cart = [
-      { id: "shape-1", name: "الشكل الأول", qty: 1 },
-      { id: "shape-2", name: "الشكل الثاني", qty: 1 },
-      { id: "shape-3", name: "الشكل الثالث", qty: 1 }
-    ];
+    let cart = PRODUCTS.map((p) => ({
+      id: p.id,
+      name: p.name,
+      qty: 1
+    }));
 
     function initBrandLogo() {
       if (LOGO_IMAGE_URL.trim()) {
@@ -796,12 +783,6 @@ const PRODUCTS = [
       renderCartAndTotals();
     }
 
-// حساب السعر تلقائياً حسب إجمالي القطع وعرض أسماء المنتجات الفعلية:
-    // كل 5 قطع = 100 درهم (4+1 هدية)
-    // المتبقي 4 = 90 درهم (65 + 25)
-    // المتبقي 3 = 65 درهم
-    // المتبقي 2 = 45 درهم
-    // المتبقي 1 = 25 درهم
     function calculateBundlePricing(totalQty, currentCart = []) {
       if (totalQty <= 0 || currentCart.length === 0) {
         return {
@@ -883,6 +864,7 @@ const PRODUCTS = [
       document.getElementById("shippingLabel").textContent = `${shipping.fee} درهم`;
       document.getElementById("finalTotalLabel").textContent = `${finalTotal} درهم`;
     }
+
     function scrollToCheckout() {
       document.getElementById("checkoutSection").scrollIntoView({ behavior: "smooth" });
     }
@@ -903,7 +885,7 @@ const PRODUCTS = [
       const phone = document.getElementById("customerPhone").value.trim();
       const address = document.getElementById("customerAddress").value.trim();
       const shipping = getSelectedShipping();
-      const pricing = calculateBundlePricing(totalQty);
+      const pricing = calculateBundlePricing(totalQty, cart);
       const finalTotal = pricing.subtotal + shipping.fee;
 
       const itemsBreakdown = cart.map((i) => `${i.name} x${i.qty}`).join("، ");
